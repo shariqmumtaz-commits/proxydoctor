@@ -1,0 +1,17 @@
+venv/
+.venv/
+
+.env
+.env.*
+!.env.example
+proxies.txt
+proxy_list.txt
+Webshare*.txt
+
+__pycache__/
+*.pyc
+.pytest_cache/
+
+reports/
+
+.DS_Store
