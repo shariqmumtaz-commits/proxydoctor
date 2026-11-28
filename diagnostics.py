@@ -1,13 +1,12 @@
-
-import httpx
-import time
+import os
+import re
 import socket
 import ssl
-import re
-import os
-from dotenv import load_dotenv
-
+import time
 from ipaddress import ip_address
+
+import httpx
+from dotenv import load_dotenv
 
 
 IP_CHECK_URL = "https://api.ipinfo.io/lite/me"
@@ -144,14 +143,14 @@ def check_connection(proxy_url=None):
             exit_ip = str(ip_address(data["ip"]))
 
             return {
-             "status": "success",
-              "ip": exit_ip,
-             "country": data.get("country_code"),
-             "country_name": data.get("country"),
-              "asn": data.get("asn"),
-              "organization": data.get("as_name"),
-             "latency_ms": latency,
-             "status_code": response.status_code
+                "status": "success",
+                "ip": exit_ip,
+                "country": data.get("country_code"),
+                "country_name": data.get("country"),
+                "asn": data.get("asn"),
+                "organization": data.get("as_name"),
+                "latency_ms": latency,
+                "status_code": response.status_code
             }
 
     except httpx.ProxyError as exc:

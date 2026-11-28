@@ -1,14 +1,13 @@
-
+import argparse
 import asyncio
 import time
-import httpx
-
 from pathlib import Path
+
+import httpx
 from rich.console import Console
 from rich.table import Table
 
 from diagnostics import check_connection
-import argparse
 from reporting import save_report
 
 console = Console()
@@ -66,7 +65,6 @@ def load_proxies(filename=PROXY_FILE):
             proxies.append(proxy)
 
     return proxies
-
 
 
 async def test_proxy(
@@ -138,9 +136,8 @@ async def run_batch(proxies, concurrency=2):
     return await asyncio.gather(*tasks)
 
 
-
 def display_results(results):
-    
+
 
     table = Table(title="ProxyDoctor — Batch Results")
 
@@ -154,11 +151,12 @@ def display_results(results):
 
         success = result["status"] == "success"
 
-        status = (
-            "[green]PASS[/green]"
-            if success
-            else "[red]FAIL[/red]"
-        )
+        if success:
+            status = "[green]PASS[/green]"
+        elif result["status"] == "skipped":
+            status = "[yellow]SKIP[/yellow]"
+        else:
+            status = "[red]FAIL[/red]"
 
         latency = result.get("latency_ms")
 
@@ -177,11 +175,13 @@ def display_results(results):
         if result["status"] == "success"
     ]
 
+    failed = sum(result["status"] == "failed" for result in results)
+    skipped = sum(result["status"] == "skipped" for result in results)
+
     console.print(f"\nTotal proxies: {len(results)}")
     console.print(f"Successful: {len(successful)}")
-    console.print(
-        f"Failed: {len(results) - len(successful)}"
-    )
+    console.print(f"Failed: {failed}")
+    console.print(f"Skipped: {skipped}")
 
     if successful:
 
@@ -195,7 +195,6 @@ def display_results(results):
             f"Proxy {fastest['proxy_id']} "
             f"({fastest['latency_ms']} ms)[/green]"
         )
-
 
 
 def main():
@@ -250,20 +249,7 @@ def main():
     console.print(f"Proxies selected: {len(proxies)}")
     console.print(f"Concurrency: {args.concurrency}")
 
-    start = time.perf_counter()
 
-    results = asyncio.run(
-        run_batch(
-            proxies,
-            concurrency=args.concurrency
-        )
-    )
-
-    elapsed = time.perf_counter() - start
-
-    display_results(results)
-
-    
     start = time.perf_counter()
 
     results = asyncio.run(
@@ -298,4 +284,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

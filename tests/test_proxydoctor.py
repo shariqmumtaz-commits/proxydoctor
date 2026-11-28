@@ -1,6 +1,7 @@
-
 import asyncio
 import json
+import sys
+
 import pytest
 
 import batch
@@ -204,3 +205,79 @@ def test_batch_rate_limit(monkeypatch):
     assert results[0]["status"] == "failed"
     assert results[1]["status"] == "skipped"
     assert results[2]["status"] == "skipped"
+
+def test_batch_cli_runs_once_and_reports_skips(tmp_path, monkeypatch, capsys):
+    proxy_file = tmp_path / "proxies.txt"
+    proxy_file.write_text("placeholder")
+    monkeypatch.setattr(sys, "argv", [
+        "batch.py", "--file", str(proxy_file),
+        "--limit", "3", "--concurrency", "1"
+    ])
+    monkeypatch.setattr(batch, "load_proxies", lambda path: ["p1", "p2", "p3"])
+    monkeypatch.setattr(reporting, "REPORT_DIR", tmp_path)
+    calls = []
+
+    def mock_connection(proxy):
+        calls.append(proxy)
+        return {
+            "status": "failed",
+            "error_code": "RATE_LIMITED",
+            "status_code": 429
+        }
+
+    monkeypatch.setattr(batch, "check_connection", mock_connection)
+
+    batch.main()
+
+    assert calls == ["p1"]
+    output = capsys.readouterr().out
+    assert "Failed: 1" in output
+    assert "Skipped: 2" in output
+    assert "SKIP" in output
+    reports = list(tmp_path.glob("batch_*.json"))
+    assert len(reports) == 1
+    data = json.loads(reports[0].read_text())
+    assert [r["status"] for r in data["results"]["proxies"]] == [
+        "failed", "skipped", "skipped"
+    ]
+
+
+def test_single_proxy_cli_saves_report(tmp_path, monkeypatch):
+    # Avoid reading local credentials during import.
+    import dotenv
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda **kwargs: None)
+    for key in ("PROXY_HOST", "PROXY_PORT", "PROXY_USERNAME", "PROXY_PASSWORD"):
+        monkeypatch.delenv(key, raising=False)
+
+    import main
+
+    proxy = object()
+    monkeypatch.setattr(main, "proxy_url", proxy)
+    monkeypatch.setattr(main, "expected_country", "DE")
+    monkeypatch.setattr(reporting, "REPORT_DIR", tmp_path)
+
+    def mock_connection(selected_proxy=None):
+        return {
+            "status": "success",
+            "ip": "192.0.2.10" if selected_proxy is None else "192.0.2.20",
+            "country": "LT" if selected_proxy is None else "DE",
+            "latency_ms": 200,
+            "status_code": 200
+        }
+
+    monkeypatch.setattr(main, "check_connection", mock_connection)
+    monkeypatch.setattr(main, "run_benchmark", lambda proxy, requests_count: {
+        "successful_requests": requests_count,
+        "session_status": "CONSISTENT"
+    })
+
+    main.main()
+
+    reports = list(tmp_path.glob("diagnostics_*.json"))
+    assert len(reports) == 1
+    data = json.loads(reports[0].read_text())
+    results = data["results"]
+    assert results["geolocation"]["status"] == "passed"
+    assert results["benchmark"]["successful_requests"] == 5
+    assert "ip" not in results["direct_connection"]
+    assert "ip" not in results["proxy_connection"]

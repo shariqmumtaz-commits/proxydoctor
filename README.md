@@ -11,14 +11,14 @@ structured diagnostics and concurrent testing.
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
 ![HTTPX](https://img.shields.io/badge/HTTP-HTTPX-orange)
-![Tests](https://img.shields.io/badge/Local%20tests-14%20passed-brightgreen)
+[![ProxyDoctor CI](https://github.com/shariqmumtaz-commits/proxydoctor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shariqmumtaz-commits/proxydoctor/actions/workflows/ci.yml)
 
 ## Features
 
 - Direct and proxied connection diagnostics
 - Proxy authentication verification
 - Exit IP detection and comparison
-- Country and ASN verification using IPinfo Lite
+- Country verification and ASN detection using IPinfo Lite
 - Structured HTTP and network error classification
 - Proxy performance benchmarking
 - Average, median, minimum, maximum, and P95 latency
@@ -88,6 +88,11 @@ proxydoctor/
 Python 3.13 was used during development.
 
 Clone the repository and navigate into its directory.
+
+```bash
+git clone https://github.com/shariqmumtaz-commits/proxydoctor.git
+cd proxydoctor
+```
 
 Create a virtual environment:
 
@@ -218,7 +223,8 @@ When an HTTP 429 response is detected during batch testing,
 a shared asyncio Event signals queued tasks to stop launching
 additional requests.
 
-Already-running requests may complete normally. Retry-After
+Already-running requests may complete normally. Skipped tests are displayed
+separately from failed tests. Retry-After
 information is displayed when available.
 
 ProxyDoctor does not automatically bypass rate limits.
@@ -241,11 +247,9 @@ Run the automated test suite:
 python -m pytest tests/ -v
 ```
 
-Development test results:
-
-```text
-14 passed
-```
+The initial release passed 14 tests. The suite also includes regression
+tests for single-proxy report export and one-pass batch execution.
+See the live CI badge for the current workflow status.
 
 Tests cover:
 
@@ -257,6 +261,7 @@ Tests cover:
 - Sensitive field removal
 - JSON report generation
 - Rate-limit protection
+- CLI report generation and skipped-result handling
 
 External network responses are simulated where necessary,
 allowing tests to run without commercial proxy credentials.

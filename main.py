@@ -1,4 +1,3 @@
-
 import os
 import httpx
 
@@ -9,6 +8,7 @@ from rich.pretty import pprint
 
 from diagnostics import check_connection, verify_location
 from benchmark import run_benchmark
+from reporting import save_report
 
 
 load_dotenv(override=True, interpolate=False)
@@ -105,6 +105,19 @@ def main():
     console.print("\n[bold]Benchmark results:[/bold]")
 
     pprint(benchmark_result)
+
+    report_path = save_report(
+        "diagnostics",
+        {
+            "direct_connection": direct_result,
+            "proxy_connection": proxy_result,
+            "geolocation": location_result,
+            "benchmark": benchmark_result
+        }
+    )
+
+    console.print(f"\n[green]Report saved: {report_path}[/green]")
+
 
 if __name__ == "__main__":
     main()
